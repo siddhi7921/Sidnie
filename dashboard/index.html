@@ -55,6 +55,15 @@
     window.addEventListener("storage", function (e) { if (e.key === KEY) reapply(); });
   })();</script>
   <title>Sidnie OS</title>
+  <style id="sidnie-wallpaper">
+    html[data-theme="dark"] body,
+    body.dark {
+      background-image: linear-gradient(rgba(5, 8, 20, 0.78), rgba(5, 8, 20, 0.88)), url('/static/assets/sidnie-3d/sidnie-bg.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+    }
+  </style>
   <!-- Private dashboard: keep it out of search results and AI even if the link leaks. The server also sends
        X-Robots-Tag on every answer and /robots.txt (server/bot_shield.py); this tag covers a saved copy. -->
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
