@@ -54,7 +54,7 @@
     // Another tab of this browser changed the size: follow it, so two tabs never disagree.
     window.addEventListener("storage", function (e) { if (e.key === KEY) reapply(); });
   })();</script>
-  <title>Javis OS</title>
+  <title>Sidnie OS</title>
   <!-- Private dashboard: keep it out of search results and AI even if the link leaks. The server also sends
        X-Robots-Tag on every answer and /robots.txt (server/bot_shield.py); this tag covers a saved copy. -->
   <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai">
@@ -76,7 +76,7 @@
        Screen: an icon added before this change keeps the blur until it is removed and added again. The CSS still
        pads with env(safe-area-inset-*), which is 0 at the top now and still covers the notch in landscape. -->
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="Javis OS">
+  <meta name="apple-mobile-web-app-title" content="Sidnie OS">
   <meta name="theme-color" content="#ffffff">
   <!-- Home-screen icon on Android (06/12/2026): manifest.json also lists icon-maskable-*.png (tools/gen_home_icon.py),
        the star whole inside the safe zone on a solid background. Android masks the app icon, a circle on most phones,
@@ -121,7 +121,7 @@
       </button>
       <!-- NHÓM TRÁI: thương hiệu + chọn brain + số liệu (bám trái) -->
       <div class="hud-top-left">
-        <div class="brand"><span class="brand-icon"><img src="/brand-logo" alt="" style="width:22px;height:22px;border-radius:5px;vertical-align:middle;object-fit:cover"></span> <span class="brand-text">JAVIS OS</span></div>
+        <div class="brand"><span class="brand-icon"><img src="/brand-logo" alt="" style="width:22px;height:22px;border-radius:5px;vertical-align:middle;object-fit:cover"></span> <span class="brand-text">SIDNIE OS</span></div>
         <!-- Select Brain: dời từ góc graph lên navbar -->
         <div class="orb-graph-ctl navbar-brain">
           <i data-ic="brain" class="brain-select-ico" data-ic-title="Bộ não đang chọn" data-i18n-title="top.brain_current"></i>
@@ -883,7 +883,7 @@
   <div class="modal-overlay" id="setupWizard">
   <div class="welcome">
     <header>
-      <div class="brand"><img src="/brand-logo" alt="">Javis OS</div>
+      <div class="brand"><img src="/brand-logo" alt="">Sidnie OS</div>
       <button class="help" id="wzHelp" data-i18n-aria="setup.help"><svg viewBox="0 0 24 24" aria-hidden="true" class="ico"><path d="M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4.5 2.6Q12 12.5 12 14M12 17h.01"/></svg><span data-i18n="setup.help">Trợ giúp</span></button>
     </header>
     <main>
@@ -1526,5 +1526,9 @@
   <!-- (Nút đổi tông TỐI ↔ SÁNG: theme.js đã nạp ở đầu khối script phía trên) -->
   <!-- Alpine self-host (dashboard/vendor): bản unpkg đo được 2.1s lúc first load + chết khi offline -->
   <script defer src="/static/vendor/alpinejs-3.14.1.min.js?v=1"></script>
+  <a href="/static/sidnie-3d.html" title="Open Sidnie OS 3D Studio" style="position:fixed;right:18px;bottom:18px;z-index:9999;display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;background:linear-gradient(135deg,#0891b2,#6d28d9);color:#fff;font:600 13px/1 system-ui,-apple-system,sans-serif;text-decoration:none;box-shadow:0 8px 24px rgba(14,165,233,0.35);border:1px solid rgba(255,255,255,0.22);">
+    <span style="width:8px;height:8px;border-radius:50%;background:#67e8f9;box-shadow:0 0 8px #67e8f9;"></span>
+    Sidnie 3D Studio
+  </a>
 </body>
 </html>

@@ -2,7 +2,9 @@
 
 <a href="https://javisos.com"><img src="docs/assets/social-preview.png" width="100%" alt="Javis OS: Your AI Workforce. Never miss the best AI. Open source, self-hosted, javisos.com"></a>
 
-# Javis OS
+# Sidnie OS
+
+> Custom replica of **Javis OS (`v0.814.0`)**, rebranded to **Sidnie OS** with an interactive **Three.js 3D Studio** (`/static/sidnie-3d.html`) and custom 3D rendered artwork (`dashboard/assets/sidnie-3d/`).
 
 ### Your AI workforce. Never miss the best AI.
 
