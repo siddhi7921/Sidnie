@@ -205,7 +205,8 @@ def system_status() -> Dict[str, Any]:
         return {"ok": False, "action": "system_status", "error": "psutil is not installed."}
     try:
         vm = psutil.virtual_memory()
-        disk = psutil.disk_usage(os.environ.get("SystemDrive", "C:\\"))
+        disk_root = os.environ.get("SystemDrive", "C:\\") if _is_windows() else "/"
+        disk = psutil.disk_usage(disk_root)
         bat = psutil.sensors_battery()
         battery_info = None
         if bat is not None:

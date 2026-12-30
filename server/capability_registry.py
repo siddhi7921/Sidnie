@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sqlite3
+import sys
 import threading
 import time
 from pathlib import Path
@@ -23,11 +24,19 @@ except Exception:
     _windows_controls = None
 
 
+_CROSS_PLATFORM_WINDOWS_TOOLS = {"windows_system_status", "windows_set_timer"}
+
+
 def get_builtin_windows_tools() -> list[dict]:
-    """Return registered Windows desktop control tool definitions."""
+    """Return registered Windows desktop control tool definitions.
+    On non-Windows hosts (e.g. Linux cloud containers), expose only cross-platform tools.
+    """
     if _windows_controls is None:
         return []
-    return list(_windows_controls.WINDOWS_CONTROL_TOOLS)
+    tools = list(_windows_controls.WINDOWS_CONTROL_TOOLS)
+    if sys.platform != "win32":
+        return [t for t in tools if t.get("name") in _CROSS_PLATFORM_WINDOWS_TOOLS]
+    return tools
 
 
 def execute_builtin_windows_tool(name: str, args: dict | None = None) -> dict:
