@@ -146,3 +146,22 @@ def ensure_brain_pattern(root: str, wiki_dir: str = "") -> dict:
         except Exception as e:
             print(f"[brain pattern {fn}] {e}", file=__import__('sys').stderr)
     return {"created": created}
+
+
+# ── Cross-brain built-in Windows desktop controls ──────────────────────────────
+def get_windows_control_tools() -> list[dict]:
+    """Return built-in Windows desktop control tool schemas for any AI brain."""
+    try:
+        from capability_registry import get_builtin_windows_tools
+        return get_builtin_windows_tools()
+    except Exception:
+        return []
+
+
+def execute_windows_control_tool(name: str, args: dict | None = None) -> dict:
+    """Execute a built-in Windows desktop control tool for any AI brain."""
+    try:
+        from capability_registry import execute_builtin_windows_tool
+        return execute_builtin_windows_tool(name, args)
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}

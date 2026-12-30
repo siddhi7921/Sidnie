@@ -107,3 +107,8 @@ google-genai>=1.0.0
 # Windows desktop controls (server/windows_controls.py)
 pycaw>=20240210; sys_platform == "win32"
 comtypes>=1.4.0; sys_platform == "win32"
+
+# System tray & global hotkey helper (tray_launcher.py)
+pystray>=0.19.5; sys_platform == "win32"
+pynput>=1.7.6; sys_platform == "win32"
+pillow>=10.0.0; sys_platform == "win32"

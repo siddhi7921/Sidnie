@@ -227,6 +227,98 @@ def system_status() -> Dict[str, Any]:
         return {"ok": False, "action": "system_status", "error": str(exc)}
 
 
+_MEDIA_VK_CODES = {
+    "play_pause": 0xB3,  # VK_MEDIA_PLAY_PAUSE
+    "next": 0xB0,        # VK_MEDIA_NEXT_TRACK
+    "previous": 0xB1,    # VK_MEDIA_PREV_TRACK
+}
+
+
+def media_control(action: str) -> Dict[str, Any]:
+    """Control system media playback ('play_pause', 'next', 'previous')."""
+    if not _is_windows():
+        return {"ok": False, "error": "media_control is only supported on Windows."}
+    key = str(action or "").strip().lower()
+    vk = _MEDIA_VK_CODES.get(key)
+    if vk is None:
+        return {
+            "ok": False,
+            "action": "media_control",
+            "error": f"Unknown action: {action!r}. Supported: play_pause, next, previous",
+        }
+    try:
+        user32 = ctypes.windll.user32
+        user32.keybd_event(vk, 0, 0, 0)
+        user32.keybd_event(vk, 0, 2, 0)  # KEYEVENTF_KEYUP
+        return {"ok": True, "action": "media_control", "media_action": key}
+    except Exception as exc:
+        return {"ok": False, "action": "media_control", "error": str(exc)}
+
+
+def get_clipboard() -> Dict[str, Any]:
+    """Read text from the Windows clipboard."""
+    if not _is_windows():
+        return {"ok": False, "error": "get_clipboard is only supported on Windows."}
+    try:
+        proc = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", "Get-Clipboard -Raw"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        if proc.returncode != 0:
+            return {"ok": False, "action": "get_clipboard", "error": (proc.stderr or "Failed").strip()}
+        return {"ok": True, "action": "get_clipboard", "text": proc.stdout}
+    except Exception as exc:
+        return {"ok": False, "action": "get_clipboard", "error": str(exc)}
+
+
+def set_clipboard(text: str) -> Dict[str, Any]:
+    """Write text to the Windows clipboard."""
+    if not _is_windows():
+        return {"ok": False, "error": "set_clipboard is only supported on Windows."}
+    safe = str(text or "").replace("'", "''")
+    try:
+        proc = subprocess.run(
+            ["powershell", "-NoProfile", "-Command", f"Set-Clipboard -Value '{safe}'"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        if proc.returncode != 0:
+            return {"ok": False, "action": "set_clipboard", "error": (proc.stderr or "Failed").strip()}
+        return {"ok": True, "action": "set_clipboard", "length": len(str(text or ""))}
+    except Exception as exc:
+        return {"ok": False, "action": "set_clipboard", "error": str(exc)}
+
+
+def set_timer(seconds: int, label: str = "Sidnie Timer") -> Dict[str, Any]:
+    """Start a background countdown timer that chimes when finished."""
+    import threading
+    try:
+        secs = int(seconds)
+    except Exception:
+        return {"ok": False, "action": "set_timer", "error": f"Invalid seconds: {seconds!r}"}
+    if secs <= 0 or secs > 86400:
+        return {"ok": False, "action": "set_timer", "error": "seconds must be between 1 and 86400."}
+    timer_label = str(label or "Sidnie Timer").strip()
+
+    def _run():
+        time.sleep(secs)
+        try:
+            import winsound
+            for _ in range(3):
+                winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
+                time.sleep(0.35)
+        except Exception:
+            pass
+        print(f"[sidnie-timer] DONE: {timer_label} ({secs}s)")
+
+    t = threading.Thread(target=_run, daemon=True)
+    t.start()
+    return {"ok": True, "action": "set_timer", "seconds": secs, "label": timer_label}
+
+
 WINDOWS_CONTROL_TOOLS: List[Dict[str, Any]] = [
     {
         "name": "windows_set_volume",
@@ -299,6 +391,49 @@ WINDOWS_CONTROL_TOOLS: List[Dict[str, Any]] = [
         "description": "Get current CPU, RAM, disk, and battery status.",
         "inputSchema": {"type": "object", "properties": {}},
     },
+    {
+        "name": "windows_media_control",
+        "fn": "windows_media_control",
+        "server": "windows_controls",
+        "description": "Control media playback on Windows (play_pause, next, previous).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"action": {"type": "string", "enum": ["play_pause", "next", "previous"]}},
+            "required": ["action"],
+        },
+    },
+    {
+        "name": "windows_get_clipboard",
+        "fn": "windows_get_clipboard",
+        "server": "windows_controls",
+        "description": "Read text from the Windows clipboard.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "windows_set_clipboard",
+        "fn": "windows_set_clipboard",
+        "server": "windows_controls",
+        "description": "Write text to the Windows clipboard.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"text": {"type": "string"}},
+            "required": ["text"],
+        },
+    },
+    {
+        "name": "windows_set_timer",
+        "fn": "windows_set_timer",
+        "server": "windows_controls",
+        "description": "Start a background countdown timer that chimes when finished.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "seconds": {"type": "integer", "minimum": 1, "maximum": 86400},
+                "label": {"type": "string"},
+            },
+            "required": ["seconds"],
+        },
+    },
 ]
 
 
@@ -321,4 +456,12 @@ def execute_tool(name: str, args: Optional[Dict[str, Any]] = None) -> Dict[str, 
         return lock_screen()
     if name in ("windows_system_status", "system_status"):
         return system_status()
+    if name in ("windows_media_control", "media_control"):
+        return media_control(params.get("action", "play_pause"))
+    if name in ("windows_get_clipboard", "get_clipboard"):
+        return get_clipboard()
+    if name in ("windows_set_clipboard", "set_clipboard"):
+        return set_clipboard(params.get("text", ""))
+    if name in ("windows_set_timer", "set_timer"):
+        return set_timer(params.get("seconds", 60), params.get("label", "Sidnie Timer"))
     return {"ok": False, "error": f"Unknown windows_controls tool: {name}"}

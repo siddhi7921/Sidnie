@@ -1,45 +1,42 @@
 @echo off
 chcp 65001 >nul
-title JAVIS OS
+title Sidnie OS
 cd /d "%~dp0"
 
 REM ============================================================
-REM  JAVIS OS - mo nhu mot app tren Windows (ban sao cua "JAVIS OS.app" ben Mac).
-REM  Double-click: server tu chay nen (khong cua so den) roi dashboard tu mo
-REM  thanh CUA SO RIENG (Edge/Chrome che do --app: khong thanh dia chi, co o
-REM  rieng tren taskbar). Tu khoi dong cung may: javis-autostart.bat install.
+REM  Sidnie OS - Desktop App Launcher for Windows.
+REM  Starts the background server, system tray hotkey helper
+REM  (Ctrl+Alt+Space), and opens the dashboard in app mode.
 REM ============================================================
 
 if "%JAVIS_PORT%"=="" set JAVIS_PORT=7777
 set "URL=http://127.0.0.1:%JAVIS_PORT%"
 
-REM Server dang chay roi thi KHONG khoi dong lai (start-javis.vbs se kill instance
-REM cu truoc - double-click lan hai ma restart thi mat het viec dang chay do).
-REM Chi mo cua so.
 curl -sf -m 2 -o nul %URL%/health 2>nul
-if %errorlevel%==0 goto :open
+if %errorlevel%==0 goto :start_tray
 
-echo Dang bat Javis OS (chay nen, log o server\javis.log)...
+echo Starting Sidnie OS in the background (logs: server\javis.log)...
 wscript //nologo start-javis.vbs
 
-REM Cho server len (toi da ~45 giay) roi moi mo - mo som chi thay trang trang.
-REM May thieu curl (Windows cu): khong tham do duoc thi cho 8 giay roi mo dai.
 where curl >nul 2>&1
 if not %errorlevel%==0 (
   timeout /t 8 >nul
-  goto :open
+  goto :start_tray
 )
-set /a _thu=0
+set /a _tries=0
 :wait
-set /a _thu+=1
-if %_thu% gtr 45 goto :open
+set /a _tries+=1
+if %_tries% gtr 45 goto :start_tray
 timeout /t 1 >nul
 curl -sf -m 2 -o nul %URL%/health 2>nul
 if not %errorlevel%==0 goto :wait
 
+:start_tray
+if exist "%~dp0.venv\Scripts\pythonw.exe" (
+  start "" "%~dp0.venv\Scripts\pythonw.exe" "%~dp0tray_launcher.py"
+)
+
 :open
-REM Uu tien cua so app (khong thanh dia chi). Edge co san tren moi Windows 10/11;
-REM khong thay thi thu Chrome; cung khong co thi mo trinh duyet mac dinh.
 set "EDGE=%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe"
 if exist "%EDGE%" ( start "" "%EDGE%" --app=%URL% & goto :eof )
 set "EDGE=%ProgramFiles%\Microsoft\Edge\Application\msedge.exe"

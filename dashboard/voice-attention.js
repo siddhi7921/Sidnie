@@ -70,4 +70,14 @@
   const api = { Attention, SpeechLevel, IDLE_MS };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.JavisVoiceAttention = api;
+
+  // Auto-activate voice listener when opened via hotkey (?listen=1)
+  if (typeof window !== 'undefined' && window.location && /[?&]listen=1(?:&|$)/.test(window.location.search)) {
+    const _tryListen = () => {
+      const btn = document.getElementById('micBtn') || document.querySelector('[data-action="mic"], .mic-btn, #voiceBtn');
+      if (btn && typeof btn.click === 'function') btn.click();
+    };
+    if (document.readyState === 'complete') setTimeout(_tryListen, 600);
+    else window.addEventListener('load', () => setTimeout(_tryListen, 600), { once: true });
+  }
 })(typeof window !== 'undefined' ? window : globalThis);
