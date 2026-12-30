@@ -17,6 +17,24 @@ from typing import Any, Iterable
 
 import config
 import sqlite_tune
+try:
+    import windows_controls as _windows_controls
+except Exception:
+    _windows_controls = None
+
+
+def get_builtin_windows_tools() -> list[dict]:
+    """Return registered Windows desktop control tool definitions."""
+    if _windows_controls is None:
+        return []
+    return list(_windows_controls.WINDOWS_CONTROL_TOOLS)
+
+
+def execute_builtin_windows_tool(name: str, args: dict | None = None) -> dict:
+    """Execute a registered Windows desktop control tool by name."""
+    if _windows_controls is None:
+        return {"ok": False, "error": "windows_controls module unavailable."}
+    return _windows_controls.execute_tool(name, args)
 
 
 REGISTRY_SCHEMA_VERSION = "registry-v1"

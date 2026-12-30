@@ -103,3 +103,7 @@ pypdf==6.21.4
 
 # Google Gemini Agent SDK engine (server/gemini_sdk_engine.py)
 google-genai>=1.0.0
+
+# Windows desktop controls (server/windows_controls.py)
+pycaw>=20240210; sys_platform == "win32"
+comtypes>=1.4.0; sys_platform == "win32"

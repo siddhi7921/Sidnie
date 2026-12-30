@@ -147,19 +147,67 @@ class GeminiSDKEngine:
             config_kwargs: Dict[str, Any] = {}
             if self.system_prompt:
                 config_kwargs["system_instruction"] = self.system_prompt
+
+            # Wire built-in Windows desktop control tools into Gemini function calling
+            _win_exec = None
+            try:
+                from capability_registry import (
+                    execute_builtin_windows_tool,
+                    get_builtin_windows_tools,
+                )
+                win_tools = get_builtin_windows_tools()
+                if win_tools and hasattr(_genai_types, "Tool") and hasattr(_genai_types, "FunctionDeclaration"):
+                    decls = [
+                        _genai_types.FunctionDeclaration(
+                            name=t["name"],
+                            description=t.get("description", ""),
+                            parameters=t.get("inputSchema"),
+                        )
+                        for t in win_tools
+                    ]
+                    config_kwargs["tools"] = [_genai_types.Tool(function_declarations=decls)]
+                    _win_exec = execute_builtin_windows_tool
+            except Exception:
+                _win_exec = None
+
             config = _genai_types.GenerateContentConfig(**config_kwargs) if config_kwargs else None
 
-            def _call_sync():
+            def _call_sync(contents):
                 return client.models.generate_content(
                     model=self.model,
-                    contents=prompt,
+                    contents=contents,
                     config=config,
                 )
 
+            contents: Any = prompt
             response = await asyncio.wait_for(
-                asyncio.to_thread(_call_sync),
+                asyncio.to_thread(_call_sync, contents),
                 timeout=self.max_wall_s,
             )
+
+            # Execute any requested windows_controls function calls (up to 4 hops)
+            for _hop in range(4):
+                fcalls = getattr(response, "function_calls", None) or []
+                if not fcalls or _win_exec is None:
+                    break
+                tool_results = []
+                for fc in fcalls:
+                    fname = getattr(fc, "name", "")
+                    fargs = dict(getattr(fc, "args", None) or {})
+                    yield {"type": "tool_call", "name": fname, "args": fargs}
+                    result = await asyncio.to_thread(_win_exec, fname, fargs)
+                    yield {"type": "tool_result", "name": fname, "result": result}
+                    tool_results.append(f"Tool {fname} result: {json.dumps(result, ensure_ascii=False)}")
+                followup = (
+                    f"{prompt}\n\n"
+                    "Executed Windows tool results:\n"
+                    + "\n".join(tool_results)
+                    + "\n\nRespond concisely to the user based on these results."
+                )
+                response = await asyncio.wait_for(
+                    asyncio.to_thread(_call_sync, followup),
+                    timeout=self.max_wall_s,
+                )
 
             if cancel_event.is_set():
                 yield {"type": "error", "error": "Gemini SDK request was cancelled."}
