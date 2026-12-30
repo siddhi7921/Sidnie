@@ -332,7 +332,39 @@ import codex_realtime  # ChatGPT Live: một Codex app-server sống lâu, realt
 import voice_persona  # a voice call from a partner's chat speaks as that partner
 import voice_call     # nút mic là gọi Javis: tự chọn ChatGPT Live / Live API / Cơ bản (0.65.18)
 
-app = FastAPI(title="Javis OS")
+import inspect as _lifespan_inspect
+from contextlib import asynccontextmanager as _asynccontextmanager
+
+_STARTUP_HANDLERS = []
+_SHUTDOWN_HANDLERS = []
+
+
+def _register_startup(fn):
+    _STARTUP_HANDLERS.append(fn)
+    return fn
+
+
+def _register_shutdown(fn):
+    _SHUTDOWN_HANDLERS.append(fn)
+    return fn
+
+
+@_asynccontextmanager
+async def _sidnie_lifespan(_app: FastAPI):
+    for _fn in _STARTUP_HANDLERS:
+        _res = _fn()
+        if _lifespan_inspect.isawaitable(_res):
+            await _res
+    try:
+        yield
+    finally:
+        for _fn in _SHUTDOWN_HANDLERS:
+            _res = _fn()
+            if _lifespan_inspect.isawaitable(_res):
+                await _res
+
+
+app = FastAPI(title="Sidnie OS", lifespan=_sidnie_lifespan)
 _CHAT_RUNTIME = ChatRuntime()
 # 16/11/2026: a chat job that is over closes its row in the ledger of turns in flight (kept during shutdown).
 _CHAT_RUNTIME.on_finish = turn_ledger.end
@@ -8363,7 +8395,7 @@ async def _update_sdk(reason: str) -> dict:
     return {**r, **{k: v for k, v in sdk_update.status().items() if k in ("installed", "loaded", "restart_needed")}}
 
 
-@app.on_event("startup")
+@_register_startup
 async def _widen_io_pool():
     """Performance (2026-11-05): a bigger pool for `asyncio.to_thread` / `io_offload.run_io`.
 
@@ -8380,7 +8412,7 @@ async def _widen_io_pool():
         print(f"[io pool] kept the default pool: {type(e).__name__}: {e}", file=sys.stderr)
 
 
-@app.on_event("startup")
+@_register_startup
 async def _codex_storage_before_workers():
     # Before any chat, warm CLI or background worker can open an account.
     if os.getenv("JAVIS_CODEX_REBUILD") == "1":
@@ -8415,26 +8447,26 @@ def _rekey_projects() -> int:
     return n
 
 
-@app.on_event("startup")
+@_register_startup
 async def _projects_brain_on_start():
     """Once per start: projects saved by the short name "brain" (or an unresolved path) get the canonical path of their
     brain, so making another brain the default no longer empties the project menu (sessions.rekey_project_brains)."""
     await asyncio.to_thread(_rekey_projects)
 
 
-@app.on_event("startup")
+@_register_startup
 async def _reply_lang_to_profile():
     """Once per start: a reply language still pinned in Settings moves into the profile (see the function)."""
     await asyncio.to_thread(migrate_reply_lang_to_profile)
 
 
-@app.on_event("startup")
+@_register_startup
 async def _drop_staff_request_store():
     """The staff contact was removed on 2026-11-28: its store of customers' questions goes with it (chatbot_store)."""
     await asyncio.to_thread(chatbot_store.drop_staff_request_store)
 
 
-@app.on_event("startup")
+@_register_startup
 async def _prime_kept_values():
     """Read once, on a worker thread, what the event loop asks for from its first request on (kept.py): the settings
     signature, the default brain folder, the pack and plugin signatures, the MCP catalog, the hub token, the bot and
@@ -8455,14 +8487,14 @@ async def _prime_kept_values():
         print(f"[kept] prime not finished at start-up: {type(e).__name__}", file=sys.stderr)
 
 
-@app.on_event("startup")
+@_register_startup
 async def _warm_shared_ssl():
     """Build the one SSL context every httpx client shares (ssl_shared.py) on a worker thread, so not even the first
     client loads the certificate bundle on the event loop."""
     await asyncio.to_thread(ssl_shared.warm)
 
 
-@app.on_event("startup")
+@_register_startup
 async def _install_count_on_start():
     """The daily install count (install_ping.py): the server starting is activity. Starts a daemon thread and returns
     at once; with no counting server configured, or the Settings switch off, nothing is sent."""
@@ -8470,7 +8502,7 @@ async def _install_count_on_start():
     install_ping.poke("start")
 
 
-@app.on_event("startup")
+@_register_startup
 async def _warm_cli_probes():
     """Look up the CLI binaries and read their `--help` once, on a worker thread and in the background.
 
@@ -8488,7 +8520,7 @@ async def _warm_cli_probes():
     threading.Thread(target=run, name="cli-warm", daemon=True).start()
 
 
-@app.on_event("startup")
+@_register_startup
 async def _usage_ledger_compact_on_start():
     """2026-11-13: drop the Team replay snapshots earlier versions kept in usage.json (usage_store._TEAM_SNAPSHOTS).
 
@@ -8503,7 +8535,7 @@ async def _usage_ledger_compact_on_start():
         print(f"[usage] compact failed: {type(e).__name__}: {e}", file=sys.stderr)
 
 
-@app.on_event("startup")
+@_register_startup
 async def _routing_migrate_on_start():
     """0.350.0: move the settings to the usage-order layout once (docs/dev/2026-10-model-routing-spec.md, part 4)."""
     def _run():
@@ -8525,7 +8557,7 @@ async def _routing_migrate_on_start():
         print(f"[routing] migration failed: {type(e).__name__}: {e}", file=sys.stderr)
 
 
-@app.on_event("startup")
+@_register_startup
 async def _tu_cap_nhat_claude():
     """Mỗi giờ xem đã tới hạn chưa; tới hạn (24 giờ) thì chạy `claude update` một lần.
 
@@ -8592,7 +8624,7 @@ async def _cap_nhat_agy(ly_do: str) -> dict:
     return kq
 
 
-@app.on_event("startup")
+@_register_startup
 async def _tu_cap_nhat_agy():
     """Mỗi giờ xem đã tới hạn chưa; tới hạn (24 giờ) thì chạy `agy update` một lần (0.137.0).
 
@@ -8616,7 +8648,7 @@ async def _tu_cap_nhat_agy():
     asyncio.create_task(_vong())
 
 
-@app.on_event("startup")
+@_register_startup
 async def _grok_daily_update():
     """Run `grok update` once a day (2026-12-14), with the switch on the Grok Build card or JAVIS_GROK_AUTO_UPDATE=0 to
     stop it. Javis turns the CLI's own updater off for every turn (grok_cli._grok_env), and nothing else updated it, so a
@@ -8668,7 +8700,7 @@ def _configure_worktree_janitor() -> None:
 _configure_worktree_janitor()
 
 
-@app.on_event("startup")
+@_register_startup
 async def _worktree_janitor_start():
     """Once a day, the cleanup over every chat and every folder no chat points to (most worktrees go earlier, when
     another chat starts a turn or the chat's PR is merged). Starts 5 minutes after start-up.
@@ -8728,7 +8760,7 @@ async def _codex_log_sweep(dry_run: bool = False) -> dict:
     return await asyncio.to_thread(lambda: codex_log_janitor.sweep(dry_run=dry_run))
 
 
-@app.on_event("startup")
+@_register_startup
 async def _codex_log_janitor_start():
     """Once a day, delete Codex session logs older than 7 days and keep each account's logs within budget
     (JAVIS_CODEX_LOG_DAYS, JAVIS_CODEX_LOG_MAX_GB; JAVIS_CODEX_LOG_CLEANUP=0 turns it off). Starts 7 minutes after
@@ -16964,7 +16996,7 @@ async def files_mdindex(brain: str = Query("brain"),
                         headers={"ETag": etag})
 
 
-@app.on_event("startup")
+@_register_startup
 async def _prewarm_mdindex():
     """Hâm nóng chỉ mục dataview cho MỌI brain ngay sau khi boot (thread nền, không chặn
     startup): lượt mở dashboard/note đầu tiên khỏi phải ngồi chờ parse cả vault."""
@@ -19518,7 +19550,7 @@ def close_cut_workflow_runs() -> list:
     return rows
 
 
-@app.on_event("startup")
+@_register_startup
 async def _close_cut_workflow_runs():
     try:
         await asyncio.to_thread(close_cut_workflow_runs)
@@ -21772,7 +21804,7 @@ async def _khi_tien_trinh_xong(v: dict) -> None:
 tien_trinh_nen.dat_khi_xong(_khi_tien_trinh_xong)
 
 
-@app.on_event("startup")
+@_register_startup
 async def _khoi_dong_tien_trinh_nen():
     """Việc chạy nền sống sót qua lần khởi động lại (engine chạy session riêng): theo dõi tiếp."""
     try:
@@ -22640,7 +22672,7 @@ async def plugins_remove(slug: str = Form(...), removed: str = Form("1"),
 _MEDIA_GC_LAST = [0.0]
 
 
-@app.on_event("startup")
+@_register_startup
 async def _start_scheduler():
     # Bootstrap bảo mật cho deploy public: (1) tạo admin từ env nếu có; (2) nếu vẫn chưa có admin
     # mà đang public → in MÃ THIẾT LẬP ra log để chính chủ tạo tài khoản (chống kẻ chỉ-có-URL chiếm admin).
@@ -23309,7 +23341,7 @@ async def _release_feed_check(reason: str) -> bool:
     return await release_feed.check(reason, _read_version(), _release_feed_names())
 
 
-@app.on_event("startup")
+@_register_startup
 async def _release_feed_on_start():
     """The only schedule that asks git.javisos.com for VERSION (release_feed.py, 2026-12-21): once after start, then
     every six hours plus a random part. Routes below only read what that check kept on disk."""
@@ -23318,7 +23350,7 @@ async def _release_feed_on_start():
     task.add_done_callback(_UPDATE_TASKS.discard)
 
 
-@app.on_event("startup")
+@_register_startup
 async def _full_clone_on_start():
     """A blob-less install downloads the rest of its history once (full_clone.py, 2026-12-21), so git stops asking
     the release host for old file contents one commit at a time."""
@@ -23891,7 +23923,7 @@ def _autostart_set(enabled: bool) -> dict:
         return {"ok": False, "error": str(e)}
 
 
-@app.on_event("startup")
+@_register_startup
 async def _windows_watchdog_catch_up():
     """A Windows machine installed before the watchdog existed (2026-11-27) gets it once it updates, when autostart is
     on and the owner never removed it by hand. A minute after start, so it never slows the start itself."""
@@ -24623,7 +24655,7 @@ async def _push_digest_tick() -> bool:
     return True
 
 
-@app.on_event("startup")
+@_register_startup
 async def _push_policy_loop_start():
     """Every minute: the digest when due; every hour: learn from the pushes nobody opened (push_policy.py)."""
     async def _loop():
@@ -39852,7 +39884,7 @@ import routes.account_inbox as account_inbox_routes   # noqa: E402
 account_inbox_routes.register(app)
 
 
-@app.on_event("startup")
+@_register_startup
 async def _inbox_live():
     """Live inbox (owner, 2026-11-30): push `conversations_changed` to the open pages when a customer chat changes, so
     the inbox reloads on a change instead of every 5 seconds. See server/inbox_live.py."""
@@ -40064,7 +40096,7 @@ github_work.configure(start_turn=_github_start_turn, session_info=_github_sessio
 github_routes._DEPS.busy_jobs = github_work.busy_jobs
 
 
-@app.on_event("startup")
+@_register_startup
 async def _github_watcher():
     """0.364.0: watch every pushed commit's CI and PR until it settles (github_work.run_watcher)."""
     # Cloud turns that were under way when Javis stopped: fetch their answers.
@@ -40794,7 +40826,7 @@ def _env_like_true(v) -> bool:
     return str(v or "").strip().lower() in ("1", "true", "yes", "on")
 
 
-@app.on_event("startup")
+@_register_startup
 async def _ve_si_claude_creds():
     """Vòng vệ sĩ ~/.claude/.credentials.json mỗi 5 phút: bản lành thì sao lưu, file hỏng/mất
     thì phục hồi + hô to. Chống vụ "thi thoảng Claude Code tự đăng xuất" (16/08) - tiến trình
@@ -40811,7 +40843,7 @@ async def _ve_si_claude_creds():
     asyncio.create_task(_vong())
 
 
-@app.on_event("startup")
+@_register_startup
 async def _soat_secret_hong():
     """Soi các secret mã hoá không giải mã được (mất/đổi .secret_key) và HÔ TO ngay lúc
     boot. Trước đây lỗi này chỉ hiện một dòng stderr chung chung của secrets_store rồi
@@ -40830,7 +40862,7 @@ async def _soat_secret_hong():
         pass
 
 
-@app.on_event("startup")
+@_register_startup
 async def _don_the_viec_giong_mo_coi():
     """Thẻ Việc của việc nền GIỌNG còn "đang chạy" sau khi tiến trình chết.
 
@@ -40866,7 +40898,7 @@ async def _don_the_viec_giong_mo_coi():
         print(f"[voice bg] dọn thẻ mồ côi lỗi: {type(e).__name__}: {e}", file=sys.stderr)
 
 
-@app.on_event("startup")
+@_register_startup
 async def _warm_mcp_hub():
     """Làm nóng hub sau khi boot: mở sẵn session MCP (stdio npx lần đầu phải tải package)
     để tin nhắn/tool call đầu tiên không phải chờ.
@@ -40926,7 +40958,7 @@ async def _warm_mcp_hub():
     asyncio.create_task(_w())
 
 
-@app.on_event("shutdown")
+@_register_shutdown
 async def _shutdown_mcp_pool():
     """Đóng các session MCP sống lâu (stdio subprocess, httpx client) khi server tắt."""
     # 16/11/2026: from here on a chat turn that gets cancelled is a turn this stop cut short, not one that ended:
@@ -41892,7 +41924,7 @@ learned_mirror.configure(resonance=_learned_resonance, judge=lambda create: _age
 _LEARNED_MIRROR_TASKS: set = set()
 
 
-@app.on_event("startup")
+@_register_startup
 async def _learned_mirror_loop():
     """Export (and import on a fresh machine) the learned mirror shortly after startup, then every 10 minutes. Only
     code, no model; a tick with nothing changed reads a few SQLite rows and writes nothing."""
@@ -42774,7 +42806,7 @@ async def _feedback_pulse_tick():
         _FEEDBACK_PULSE_BUSY[0] = False
 
 
-@app.on_event("startup")
+@_register_startup
 async def _feedback_pulse_startup():
     asyncio.create_task(_feedback_pulse_tick())
 
@@ -44258,7 +44290,7 @@ async def share_qr(token: str = Query(...), origin: str = Query(...), fmt: str =
 _STATIC_WARM: list = []   # strong ref to the warm-up task (asyncio keeps only a weak one)
 
 
-@app.on_event("startup")
+@_register_startup
 async def _warm_static_files():
     """Minify, gzip and bundle the dashboard right after startup (2026-11-09), so the first page opened after a restart
     or an update does not wait for it: that work is pure Python and held up every other request while it ran. With the
@@ -44278,17 +44310,17 @@ async def _warm_static_files():
 import loop_watch  # noqa: E402
 
 
-@app.on_event("startup")
+@_register_startup
 async def _start_loop_watch():
     loop_watch.start(state_dir=str(cfgmod.STATE_DIR))
 
 
-@app.on_event("shutdown")
+@_register_shutdown
 async def _stop_loop_watch():
     loop_watch.stop()
 
 
-@app.on_event("shutdown")
+@_register_shutdown
 async def _close_warm_engines():
     """0.382.0: close the engine processes kept warm between chat turns (warm_pool)."""
     await warm_pool.POOL.close_all()
@@ -45158,12 +45190,12 @@ import routes.resources as resource_routes  # noqa: E402
 app.include_router(resource_routes.router)
 
 
-@app.on_event("startup")
+@_register_startup
 async def start_resource_monitor():
     app.state.resource_monitor = asyncio.create_task(resource_routes.monitor(_notify_owner))
 
 
-@app.on_event("shutdown")
+@_register_shutdown
 async def stop_resource_monitor():
     task = getattr(app.state, "resource_monitor", None)
     if task:

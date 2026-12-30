@@ -1,5 +1,5 @@
-# ============================================================
-# JAVIS OS - CAI MOT LAN TREN WINDOWS
+﻿# ============================================================
+# SIDNIE OS - CAI MOT LAN TREN WINDOWS
 #
 #   powershell -ExecutionPolicy Bypass -File install.ps1
 #
@@ -16,8 +16,8 @@
 #   2. Cai CLI xong ma PATH cua PHIEN HIEN TAI chua co -> buoc tong ket bao "chua cai" cho
 #      mot CLI vua cai xong. Refresh-Path doc lai PATH tu registry sau moi lan cai.
 #
-# QUAN TRONG: Javis doc PATH LUC NO BAT. Cai them CLI sau khi server dang chay thi phai
-# khoi dong lai Javis moi thay (stop-javis.bat roi start-javis.vbs).
+# QUAN TRONG: Sidnie doc PATH LUC NO BAT. Cai them CLI sau khi server dang chay thi phai
+# khoi dong lai Sidnie moi thay (stop-sidnie.bat roi start-Sidnie.vbs).
 #
 # KHONG DUOC DUNG CHO BAN PHIM: JavisOS-Setup.exe chay file nay AN (khong co cua so den) va
 # hien tung dong ngay trong man hinh Setup. Moi chuong trinh ngoai (winget, npm, pip, script
@@ -54,7 +54,7 @@ function Refresh-Path {
   $env:PATH = (@($m, $u) | Where-Object { $_ }) -join ";"
   # Where the vendor installers drop agy and grok when they do not (or not yet) write PATH.
   # The server searches the same folders (antigravity_cli.py, grok_cli.py), so the summary
-  # below should not call a CLI "missing" that Javis will find anyway.
+  # below should not call a CLI "missing" that Sidnie will find anyway.
   foreach ($d in @((Join-Path $env:USERPROFILE ".local\bin"),
                    (Join-Path $env:LOCALAPPDATA "agy\bin"),
                    (Join-Path $env:LOCALAPPDATA "Programs\antigravity"),
@@ -115,7 +115,7 @@ function Winget-Install($id, $extra) {
 
 Line ""
 Line " =========================================="
-Line "  JAVIS OS - cai dat tren Windows"
+Line "  SIDNIE OS - cai dat tren Windows"
 Line " =========================================="
 
 # ---------------------------------------------------------------- [1] Python
@@ -163,7 +163,7 @@ function Find-Python {
 Step 1 "Kiem tra Python"
 if (-not (Find-Python)) {
   if ($script:PyWrongArch) {
-    Warn "Python dang co tren may la ban $($script:PyWrongArch), thu vien cua Javis can ban 64-bit (win-amd64). Cai them Python 3.12 64-bit rieng cho Javis, ban cu de nguyen."
+    Warn "Python dang co tren may la ban $($script:PyWrongArch), thu vien cua Sidnie can ban 64-bit (win-amd64). Cai them Python 3.12 64-bit rieng cho Sidnie, ban cu de nguyen."
   }
   if (Have "winget") {
     Line "    Chua co Python 64-bit, dang cai bang winget (1-3 phut)..."
@@ -335,41 +335,41 @@ foreach ($it in @(
 }
 Line ""
 Line "  Dang nhap tung bo nao NGAY TRONG trang Models cua dashboard - khong can go lenh."
-Line "  Cai them CLI sau nay thi phai KHOI DONG LAI Javis (stop-javis.bat roi start-javis.vbs),"
+Line "  Cai them CLI sau nay thi phai KHOI DONG LAI Sidnie (stop-sidnie.bat roi start-Sidnie.vbs),"
 Line "  vi tien trinh dang chay giu PATH cua luc no bat."
 Line ""
 
 # ---------------------------------------------------------------- [5b] tu khoi dong
-# 0.306.0, chu repo 24/10/2026: "mac dinh cai javis tren win hoac mac thi cai khoi dong cung trinh duyet".
-# Dang nhap may la Javis tu chay nen roi tu mo dashboard. Tat: -NoAutostart, javis-autostart.bat uninstall,
+# 0.306.0, chu repo 24/10/2026: "mac dinh cai Sidnie tren win hoac mac thi cai khoi dong cung trinh duyet".
+# Dang nhap may la Sidnie tu chay nen roi tu mo dashboard. Tat: -NoAutostart, Sidnie-autostart.bat uninstall,
 # hoac nut trong trang Cai dat.
 if (-not $NoAutostart) {
-  $as = Join-Path $Root "javis-autostart.ps1"
+  $as = Join-Path $Root "Sidnie-autostart.ps1"
   if (Test-Path $as) {
     $asCode = Invoke-Capped -File (Join-Path $PSHOME "powershell.exe") -Arguments "-NoProfile -ExecutionPolicy Bypass -File `"$as`" install" -Minutes 2 -Quiet
-    if ($asCode -eq 0) { Ok "Tu khoi dong cung Windows: BAT (dang nhap may la Javis tu mo)" }
-    else { Warn "Chua bat duoc tu khoi dong. Bat sau: javis-autostart.bat install" }
+    if ($asCode -eq 0) { Ok "Tu khoi dong cung Windows: BAT (dang nhap may la Sidnie tu mo)" }
+    else { Warn "Chua bat duoc tu khoi dong. Bat sau: Sidnie-autostart.bat install" }
   }
-  # Watchdog: server dies or hangs mid-session -> restarted within ~3 minutes (javis-watchdog.ps1).
-  $wd = Join-Path $Root "javis-watchdog.ps1"
+  # Watchdog: server dies or hangs mid-session -> restarted within ~3 minutes (Sidnie-watchdog.ps1).
+  $wd = Join-Path $Root "Sidnie-watchdog.ps1"
   if (Test-Path $wd) {
     $wdCode = Invoke-Capped -File (Join-Path $PSHOME "powershell.exe") -Arguments "-NoProfile -ExecutionPolicy Bypass -File `"$wd`" install" -Minutes 2 -Quiet
     if ($wdCode -eq 0) { Ok "Watchdog: BAT (server chet hoac treo thi tu bat lai)" }
-    else { Warn "Chua bat duoc watchdog. Bat sau: javis-watchdog.bat install" }
+    else { Warn "Chua bat duoc watchdog. Bat sau: Sidnie-watchdog.bat install" }
   }
 }
 
 # ---------------------------------------------------------------- [6] bat server
 if ($NoStart) {
-  Line "  Cai xong. Bat server: start-javis.vbs (chay nen) hoac setup.bat (hien cua so)."
+  Line "  Cai xong. Bat server: start-Sidnie.vbs (chay nen) hoac setup.bat (hien cua so)."
   exit 0
 }
-Step 6 "Bat Javis"
-$vbs = Join-Path $Root "start-javis.vbs"
+Step 6 "Bat Sidnie"
+$vbs = Join-Path $Root "start-Sidnie.vbs"
 if (Test-Path $vbs) {
   # /open: cho server len roi mo dashboard luon (0.306.0).
   Start-Process "wscript.exe" -ArgumentList "//nologo `"$vbs`" /open" -WorkingDirectory $Root
-  Ok "Server dang chay nen, dashboard se tu mo. Log: server\javis.log"
+  Ok "Server dang chay nen, dashboard se tu mo. Log: server\Sidnie.log"
 } else {
   Start-Process $vpy -ArgumentList "main.py" -WorkingDirectory (Join-Path $Root "server")
   Ok "Server dang chay"

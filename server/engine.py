@@ -1594,9 +1594,47 @@ async def ollama_local_chat_with_mcp(api_key, model, messages, reasoning, mcp_to
 
 
 async def gemini_stream(api_key, model, messages, reasoning="off"):
-    """Google Gemini qua endpoint OpenAI-compatible (provider 'gemini') - chat thuần, cùng định dạng."""
+    """Google Gemini stream. Uses gemini_sdk_engine when SIDNIE_GEMINI_ENGINE=sdk and
+    a Gemini API key is available; falls back cleanly to the OpenAI-compatible endpoint."""
     model = running_model("gemini", model)
     yield {"type": "meta", "model": model}   # the caller logs and shows this one, not the saved name
+    if os.environ.get("SIDNIE_GEMINI_ENGINE", "").strip().lower() == "sdk":
+        key = (api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY") or "").strip()
+        if key:
+            try:
+                import gemini_sdk_engine as _gse
+                if _gse.sdk_available():
+                    system_parts = [m.get("content", "") for m in messages if m.get("role") == "system" and m.get("content")]
+                    prompt_parts = [
+                        f"{m.get('role', 'user').capitalize()}: {m.get('content', '')}"
+                        for m in messages if m.get("role") != "system" and m.get("content")
+                    ]
+                    eng = _gse.gemini_engine(
+                        system_prompt="\n\n".join(system_parts),
+                        tag="chat",
+                        model=model,
+                    )
+                    # Temporarily provide api_key if caller supplied one not in env
+                    prev_key = os.environ.get("GEMINI_API_KEY")
+                    if not prev_key:
+                        os.environ["GEMINI_API_KEY"] = key
+                    try:
+                        had_output = False
+                        async for ev in eng.query("\n\n".join(prompt_parts)):
+                            if ev.get("type") == "text":
+                                had_output = True
+                                yield ev
+                            elif ev.get("type") == "final":
+                                return
+                            elif ev.get("type") == "error" and not had_output:
+                                break
+                            else:
+                                yield ev
+                    finally:
+                        if not prev_key:
+                            os.environ.pop("GEMINI_API_KEY", None)
+            except Exception:
+                pass
     async for ev in _fast_retry("gemini", fast_mode.current(), lambda fast: _openai_compat_stream(
             GEMINI_URL, "Gemini", api_key, model, messages, reasoning,
             _gemini_is_reasoning(model), fast_extra=fast_mode.compat_params("gemini", fast))):
