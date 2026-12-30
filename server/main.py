@@ -417,6 +417,21 @@ app.add_middleware(nen_phan_hoi.NenPhanHoi)
 # Vá bảo mật 2026-11-05: cửa CORS cho MỌI localhost:<cổng> (để tiện dev) giờ chỉ mở khi JAVIS_DEV_CORS=1. Trên
 # máy không đặt mật khẩu, nó cho bất kỳ trang nào chạy ở một cổng localhost khác (dev server, app khác) đọc được
 # cả API: file trong brain, hội thoại. Dashboard, CLI và plugin không cần nó.
+_SIDNIE_PUBLIC_URL = (os.getenv("SIDNIE_PUBLIC_URL", "https://sidnie-production.up.railway.app") or "").strip().rstrip("/")
+_SIDNIE_CORS_ORIGINS = [
+    "http://localhost:7777",
+    "http://127.0.0.1:7777",
+    "https://sidnie-production.up.railway.app",
+]
+if _SIDNIE_PUBLIC_URL and _SIDNIE_PUBLIC_URL not in _SIDNIE_CORS_ORIGINS:
+    _SIDNIE_CORS_ORIGINS.append(_SIDNIE_PUBLIC_URL)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=_SIDNIE_CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 if (os.getenv("JAVIS_DEV_CORS", "") or "").strip().lower() in ("1", "true", "yes", "on"):
     app.add_middleware(CORSMiddleware,
                        allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$",
