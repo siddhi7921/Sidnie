@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
 
 <a href="https://javisos.com"><img src="docs/assets/social-preview.png" width="100%" alt="SIDNIE OS: Your AI Workforce. Never miss the best AI. Open source, self-hosted, javisos.com"></a>
 
@@ -534,3 +534,15 @@ Made with ☕ in Vietnam by <b><a href="https://nguyenminhquy.com">Minh Quý</a>
 - **Windows Desktop Controls (`server/windows_controls.py`)**: Native tools for volume (`set_volume`, `mute`, `unmute`), brightness (`set_brightness`), app launching (`open_app`), screenshots (`take_screenshot`), lock screen (`lock_screen`), live metrics (`system_status`), media playback (`media_control`), clipboard (`get_clipboard`, `set_clipboard`), and countdown timers (`set_timer`). Registered cross-brain via `server/capability_registry.py` and `server/meta_tools.py`.
 - **System Tray & Global Voice Hotkey (`tray_launcher.py`)**: Runs in the Windows system tray (auto-launched by `SIDNIE.bat`) with **`Ctrl+Alt+Space`** to open `http://localhost:7777/?listen=1` and auto-activate the mic. Default voice wake word is **`"Sidnie"`** (`dashboard/voice-attention.js`).
 - **Interactive 3D Studio (`dashboard/sidnie-3d.html`)**: Three.js WebGL viewer with 4 interactive 3D models (`Core Orb`, `Neural Lattice`, `Quantum Cube`, `Agent Swarm`), orbit/zoom controls, wireframe & auto-rotate toggles, and a gallery of 9 custom renders in `dashboard/assets/sidnie-3d/`.
+
+---
+
+## Live Cloud Deployment (Railway)
+
+- **Production URL:** https://sidnie-production.up.railway.app
+- **Container:** Built from [`Dockerfile`](Dockerfile) (`python:3.12-slim`) using [`requirements-cloud.txt`](requirements-cloud.txt) (excludes Windows-only packages).
+- **Environment Variables:**
+  - `SIDNIE_PUBLIC_URL=https://sidnie-production.up.railway.app`
+  - `SIDNIE_GEMINI_ENGINE=sdk`
+  - `GEMINI_API_KEY=<your-gemini-api-key>`
+- **Cross-Platform Tool Safety:** On Linux cloud containers, `server/capability_registry.py` exposes only cross-platform tools (`windows_system_status`, `windows_set_timer`), while full hardware controls remain active when running locally on Windows.
