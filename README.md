@@ -524,3 +524,13 @@ Can't donate? Using Sidnie, sending feedback or opening a pull request counts as
 <b><a href="https://javisos.com">javisos.com</a></b><br>
 Made with ☕ in Vietnam by <b><a href="https://nguyenminhquy.com">Minh Quý</a></b>
 </div>
+
+
+---
+
+## Custom Windows & AI Upgrades
+
+- **Gemini Agent SDK Integration**: Enabled via `SIDNIE_GEMINI_ENGINE=sdk` in `.env` using `google-genai` (`server/gemini_sdk_engine.py`), wired into `server/engine.py` with automatic function calling and clean fallback if `GEMINI_API_KEY` is missing.
+- **Windows Desktop Controls (`server/windows_controls.py`)**: Native tools for volume (`set_volume`, `mute`, `unmute`), brightness (`set_brightness`), app launching (`open_app`), screenshots (`take_screenshot`), lock screen (`lock_screen`), live metrics (`system_status`), media playback (`media_control`), clipboard (`get_clipboard`, `set_clipboard`), and countdown timers (`set_timer`). Registered cross-brain via `server/capability_registry.py` and `server/meta_tools.py`.
+- **System Tray & Global Voice Hotkey (`tray_launcher.py`)**: Runs in the Windows system tray (auto-launched by `SIDNIE.bat`) with **`Ctrl+Alt+Space`** to open `http://localhost:7777/?listen=1` and auto-activate the mic. Default voice wake word is **`"Sidnie"`** (`dashboard/voice-attention.js`).
+- **Interactive 3D Studio (`dashboard/sidnie-3d.html`)**: Three.js WebGL viewer with 4 interactive 3D models (`Core Orb`, `Neural Lattice`, `Quantum Cube`, `Agent Swarm`), orbit/zoom controls, wireframe & auto-rotate toggles, and a gallery of 9 custom renders in `dashboard/assets/sidnie-3d/`.
