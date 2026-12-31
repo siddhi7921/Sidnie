@@ -20,4 +20,4 @@ RUN mkdir -p memory server/logs
 
 EXPOSE 7777
 
-CMD ["sh", "-c", "uvicorn server.main:app --host 0.0.0.0 --port ${PORT:-7777}"]
+CMD ["sh", "-c", "uvicorn main:app --app-dir server --host 0.0.0.0 --port ${PORT:-7777}"]
